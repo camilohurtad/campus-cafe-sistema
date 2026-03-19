@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Campus Café - Sistema de Gestión Total</title>
+    <link rel="stylesheet" href="https://github.com/camilohurtad/campus-cafe-sistema.git">
+    <style>
+        :root {
+            --primary: #6366f1; --secondary: #4f46e5; --bg: #f1f5f9;
+            --student: #10b981; --prof: #3b82f6; --dir: #8b5cf6; --dis: #ef4444;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); margin: 0; color: #1e293b; }
+        .navbar { background: var(--primary); color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .container { max-width: 1100px; margin: 2rem auto; padding: 0 1rem; }
+        .card { background: white; border-radius: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); padding: 2rem; margin-bottom: 2rem; border: 1px solid #e2e8f0; }
+        .hidden { display: none; }
+        .btn { padding: 0.75rem 1.2rem; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-success { background: #10b981; color: white; }
+        .btn-outline { border: 2px solid var(--primary); color: var(--primary); background: transparent; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 1rem; margin-top: 1rem; }
+        .product-card { border: 1px solid #e2e8f0; padding: 1rem; border-radius: 12px; text-align: center; background: #fff; }
+        input { padding: 12px; border-radius: 8px; border: 1px solid #cbd5e1; width: 100%; box-sizing: border-box; outline: none; }
+        input:focus { border-color: var(--primary); ring: 2px var(--primary); }
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: white; }
+        th { background: #f8fafc; padding: 1rem; text-align: left; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 1rem; border-bottom: 1px solid #f1f5f9; }
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; color: white; text-transform: uppercase; }
+        /* Factura Estilo */
+        #factura-final { background: #fff; border: 2px dashed #cbd5e1; padding: 2rem; border-radius: 8px; font-family: monospace; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <div style="font-size: 1.5rem; font-weight: bold;"><i class="fas fa-mug-hot"></i> Campus Café</div>
+    <button class="btn" style="background: rgba(255,255,255,0.2); color: white;" onclick="mostrarLogin()">Panel Admin/Cajero</button>
+</nav>
+
+<div class="container">
+    
+    <div id="view-registro" class="card">
+        <h2><i class="fas fa-user-circle"></i> Nuevo Turno</h2>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+            <div>
+                <label>Nombre (Letras):</label>
+                <input type="text" id="nombre" oninput="this.value = this.value.replace(/[0-9]/g, '')" placeholder="Ej: Maria Lopez">
+            </div>
+            <div>
+                <label>Código (Números):</label>
+                <input type="text" id="codigo" oninput="this.value = this.value.replace(/\D/g, '')" placeholder="Ej: 20261102">
+            </div>
+        </div>
+        <p><strong>Seleccione Prioridad:</strong></p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;">
+            <button class="btn btn-outline" id="b1" onclick="setTipo(1,'Discapacitado')">♿ Discapacidad</button>
+            <button class="btn btn-outline" id="b2" onclick="setTipo(2,'Directivo')">💼 Directivo</button>
+            <button class="btn btn-outline" id="b3" onclick="setTipo(3,'Profesor')">👨‍🏫 Profesor</button>
+            <button class="btn btn-outline" id="b4" onclick="setTipo(4,'Estudiante')">🎓 Estudiante</button>
+        </div>
+        <br><br>
+        <button class="btn btn-primary" onclick="irAMenu()" style="width: 100%; justify-content: center;">Continuar al Menú <i class="fas fa-arrow-right"></i></button>
+    </div>
+
+    <div id="view-menu" class="card hidden">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+            <h2>🍕 Menú Digital</h2>
+            <button class="btn btn-outline" onclick="volverARegistro()">← Volver</button>
+        </div>
+        <div id="menu-contenedor"></div>
+        <div style="margin-top: 2rem; background: #f8fafc; padding: 1.5rem; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <h3>🛒 Carrito: <span id="lista-iconos-carrito"></span></h3>
+            <p style="font-size: 1.8rem; font-weight: bold; color: var(--secondary); margin: 5px 0;">Total: $<span id="total-price">0</span></p>
+            <button class="btn btn-primary" style="width: 100%; justify-content: center;" onclick="finalizarPedido()">Confirmar Compra</button>
+        </div>
+    </div>
+
+    <div id="view-login" class="card hidden" style="max-width: 350px; margin: auto; text-align: center;">
+        <i class="fas fa-lock fa-3x" style="color: var(--primary); margin-bottom: 1rem;"></i>
+        <h2>Acceso Cajero</h2>
+        <input type="text" id="user" placeholder="Usuario" style="margin-bottom: 10px;">
+        <input type="password" id="pass" placeholder="Contraseña" style="margin-bottom: 20px;">
+        <button class="btn btn-primary" onclick="checkLogin()" style="width: 100%;">Ingresar</button>
+    </div>
+
+    <div id="view-cajero" class="hidden">
+        <div class="card">
+            <div style="display: flex; justify-content: space-between;">
+                <h2>📦 Gestión de Pedidos</h2>
+                <div style="display: flex; gap: 10px;">
+                    <button class="btn btn-success" onclick="generarCierre()"><i class="fas fa-file-invoice-dollar"></i> Cierre de Venta</button>
+                    <button class="btn btn-outline" onclick="cerrarSesion()">Cerrar Sesión</button>
+                </div>
+            </div>
+            <table id="tabla-cola">
+                <thead>
+                    <tr><th>Tipo</th><th>Código</th><th>Cliente</th><th>Pedido</th><th>Total</th><th>Acción</th></tr>
+                </thead>
+                <tbody id="body-cola"></tbody>
+            </table>
+        </div>
+
+        <div id="seccion-factura" class="card hidden">
+            <div style="display:flex; justify-content: space-between;">
+                <h3>📄 Factura de Cierre de Caja</h3>
+                <button onclick="document.getElementById('seccion-factura').classList.add('hidden')" style="cursor:pointer">X</button>
+            </div>
+            <div id="factura-final"></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+            <div class="card"><h3>✅ Entregados</h3><div id="historial-ok"></div></div>
+            <div class="card"><h3>❌ No Recibidos</h3><div id="historial-no"></div></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const PRODUCTOS = [
+        {cat: 'Comidas', items: [{n:'Sandwich', p:5000, i:'🥪'}, {n:'Pizza', p:6000, i:'🍕'}, {n:'Empanada', p:2500, i:'🥟'}]},
+        {cat: 'Bebidas', items: [{n:'Soda', p:3000, i:'🥤'}, {n:'Café', p:2000, i:'☕'}, {n:'Jugo', p:3500, i:'🍹'}]},
+        {cat: 'Dulces', items: [{n:'Muffin', p:3000, i:'🧁'}, {n:'Chocolate', p:1500, i:'🍫'}]}
+    ];
+
+    let cola = []; let entregados = []; let noRecibidos = [];
+    let actual = { nombre: '', codigo: '', tipo: '', prioridad: 0, pedido: [], iconos: [], total: 0 };
+
+    function setTipo(p, t) { 
+        actual.prioridad = p; actual.tipo = t; 
+        document.querySelectorAll('.btn-outline').forEach(b => b.style.background = 'transparent');
+        document.getElementById('b'+p).style.background = '#e0e7ff';
+    }
+
+    function irAMenu() {
+        actual.nombre = document.getElementById('nombre').value;
+        actual.codigo = document.getElementById('codigo').value;
+        if(!actual.nombre || !actual.codigo || !actual.prioridad) return alert("Faltan datos");
+        cerrarVistas(); document.getElementById('view-menu').classList.remove('hidden');
+        renderMenu();
+    }
+
+    function renderMenu() {
+        const cont = document.getElementById('menu-contenedor');
+        cont.innerHTML = PRODUCTOS.map(c => `
+            <h3>${c.cat}</h3>
+            <div class="menu-grid">${c.items.map(p => `
+                <div class="product-card">
+                    <span style="font-size:2rem">${p.i}</span>
+                    <h4>${p.n}</h4><p>$${p.p}</p>
+                    <button class="btn btn-outline" style="padding:5px 10px" onclick="add('${p.n}','${p.i}',${p.p})">Añadir</button>
+                </div>`).join('')}</div>
+        `).join('');
+    }
+
+    function add(n, i, p) {
+        actual.pedido.push(n); actual.iconos.push(i); actual.total += p;
+        document.getElementById('total-price').innerText = actual.total;
+        document.getElementById('lista-iconos-carrito').innerText = actual.iconos.join(' ');
+    }
+
+    function finalizarPedido() {
+        if(actual.pedido.length === 0) return alert("Añade productos");
+        cola.push({...actual});
+        cola.sort((a,b) => a.prioridad - b.prioridad); // Lógica de Cola de Prioridad
+        alert("Turno solicitado con éxito");
+        volverARegistro();
+    }
+
+    function volverARegistro() {
+        actual = { nombre: '', codigo: '', tipo: '', prioridad: 0, pedido: [], iconos: [], total: 0 };
+        document.getElementById('nombre').value = ""; document.getElementById('codigo').value = "";
+        document.getElementById('total-price').innerText = "0"; document.getElementById('lista-iconos-carrito').innerText = "";
+        cerrarVistas(); document.getElementById('view-registro').classList.remove('hidden');
+    }
+
+    // CAJERO LOGIC
+    function mostrarLogin() { cerrarVistas(); document.getElementById('view-login').classList.remove('hidden'); }
+    function checkLogin() {
+        if(document.getElementById('user').value === 'admin' && document.getElementById('pass').value === '1234') {
+            cerrarVistas(); document.getElementById('view-cajero').classList.remove('hidden'); renderCajero();
+        } else alert("Datos incorrectos");
+    }
+
+    function renderCajero() {
+        const b = document.getElementById('body-cola'); b.innerHTML = "";
+        cola.forEach((t, i) => {
+            const color = t.prioridad===1?'var(--dis)':t.prioridad===2?'var(--dir)':t.prioridad===3?'var(--prof)':'var(--student)';
+            b.innerHTML += `<tr>
+                <td><span class="badge" style="background:${color}">${t.tipo}</span></td>
+                <td>${t.codigo}</td><td>${t.nombre}</td>
+                <td style="font-size:1.4rem">${t.iconos.join('')}</td><td>$${t.total}</td>
+                <td>
+                    <button class="btn btn-success" style="padding:5px" onclick="procesar(${i}, true)">✔</button>
+                    <button class="btn" style="background:#64748b; color:white; padding:5px" onclick="procesar(${i}, false)">✖</button>
+                </td>
+            </tr>`;
+        });
+    }
+
+    function procesar(idx, ok) {
+        let p = cola.splice(idx, 1)[0];
+        if(ok) {
+            entregados.push(p);
+            document.getElementById('historial-ok').innerHTML += `<small>✅ ${p.nombre} - $${p.total}</small><br>`;
+        } else {
+            noRecibidos.push(p);
+            document.getElementById('historial-no').innerHTML += `<small>❌ ${p.nombre} (No recibido)</small><br>`;
+        }
+        renderCajero();
+    }
+
+    // CIERRE DE VENTA FINAL
+    function generarCierre() {
+        const fact = document.getElementById('factura-final');
+        const seccion = document.getElementById('seccion-factura');
+        seccion.classList.remove('hidden');
+
+        let totalVendido = entregados.reduce((sum, p) => sum + p.total, 0);
+        let totalPerdido = noRecibidos.reduce((sum, p) => sum + p.total, 0);
+        
+        let hoy = new Date().toLocaleDateString();
+
+        fact.innerHTML = `
+            <center><strong>CAMPUS CAFÉ - REPORTE DIARIO</strong><br>${hoy}</center>
+            <hr>
+            PRODUCTOS VENDIDOS:<br>
+            ${entregados.map(p => `- ${p.nombre} (${p.codigo}): $${p.total}`).join('<br>')}
+            <br><br>
+            RESUMEN ECONÓMICO:<br>
+            --------------------------------<br>
+            (+) Ventas Efectivas:  $${totalVendido}<br>
+            (-) No Recibidos:      $${totalPerdido} (Descontado)<br>
+            --------------------------------<br>
+            <strong>TOTAL CAJA: $${totalVendido}</strong><br>
+            --------------------------------<br>
+            Cant. Pedidos Éxito: ${entregados.length}<br>
+            Cant. Pedidos Fallidos: ${noRecibidos.length}<br>
+            <br>
+            <center>*** Fin del Reporte ***</center>
+        `;
+    }
+
+    function cerrarSesion() { cerrarVistas(); document.getElementById('view-registro').classList.remove('hidden'); }
+    function cerrarVistas() { ['view-registro','view-menu','view-login','view-cajero'].forEach(v => document.getElementById(v).classList.add('hidden')); }
+</script>
+
+</body>
+</html>
